@@ -1,9 +1,11 @@
 import { GoogleGenAI, Type } from "@google/genai";
 import { Exam, StudyTask, GeneratedSchedule } from "../types";
 
-const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
-
 export const generateStudyPlan = async (exams: Exam[], userSuggestions?: string): Promise<GeneratedSchedule> => {
+  // Initialize AI client inside the function to ensure it uses the most up-to-date API key 
+  // and doesn't crash during initial script loading in the browser.
+  const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
+
   // Use local time for date calculation to avoid UTC timezone offsets
   const dateObj = new Date();
   const year = dateObj.getFullYear();
@@ -39,7 +41,18 @@ export const generateStudyPlan = async (exams: Exam[], userSuggestions?: string)
     Prioritize "High" priority exams and exams that are happening sooner.
     Also provide a brief motivational advice at the end.
 
-    CRITICAL INSTRUCTION: Ensure the dates in the JSON match the real calendar days. Since today is ${weekday} (${today}), tomorrow must be the correct next day of the week.
+    CRITICAL INSTRUCTION FOR TIPS:
+    For the "tips" field in each task, do NOT give generic advice like "Review notes". 
+    Instead, provide a **specific, actionable study technique** relevant to the subject and topic. 
+    Examples: 
+    - "Create a mnemonic to remember the order of planets."
+    - "Draw a flow chart for the photosynthesis process."
+    - "Solve 3 practice problems specifically on quadratic equations."
+    - "Use flashcards for these specific vocabulary words."
+    - "Explain this concept out loud to an imaginary audience (Feynman technique)."
+
+    CRITICAL INSTRUCTION FOR DATES:
+    Ensure the dates in the JSON match the real calendar days. Since today is ${weekday} (${today}), tomorrow must be the correct next day of the week.
   `;
 
   try {
@@ -60,7 +73,7 @@ export const generateStudyPlan = async (exams: Exam[], userSuggestions?: string)
                   date: { type: Type.STRING, description: "YYYY-MM-DD format" },
                   description: { type: Type.STRING, description: "Specific topic or activity to study" },
                   durationMinutes: { type: Type.NUMBER, description: "Estimated time in minutes" },
-                  tips: { type: Type.STRING, description: "A short study tip for this specific task" }
+                  tips: { type: Type.STRING, description: "A highly specific, actionable study technique or mnemonic relevant to this exact topic." }
                 },
                 required: ["examId", "date", "description", "durationMinutes"]
               }
